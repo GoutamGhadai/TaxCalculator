@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaxPortal FY 2025-26</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Tailwind Config for Dark Mode -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 transition-colors duration-200">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useRef } = React;
+
+        // --- ICONS (Inline SVG to avoid dependencies) ---
+        const Icon = ({ path, className }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width="24" 
+                height="24" 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {path}
+            </svg>
+        );
+
+        const Icons = {
+            Calculator: <Icon path={<><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></>} />,
+            IndianRupee: <Icon path={<><path d="M6 3h12"/><path d="M6 8h12"/><path d="m6 13 8.5 10"/><path d="M6 13h3"/><path d="M9 13c6.667 0 6.667-10 0-10"/></>} />,
+            PieChart: <Icon path={<><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></>} />,
+            TrendingUp: <Icon path={<><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></>} />,
+            TrendingDown: <Icon path={<><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></>} />,
+            Calendar: <Icon path={<><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></>} />,
+            Info: <Icon path={<><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></>} />,
+            CheckCircle2: <Icon path={<><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></>} />,
+            AlertCircle: <Icon path={<><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></>} />,
+            ArrowRight: <Icon path={<><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></>} />,
+            ChevronDown: <Icon path={<><path d="m6 9 6 6 6-6"/></>} />,
+            ChevronUp: <Icon path={<><path d="m18 15-6-6-6 6"/></>} />,
+            ChevronRight: <Icon path={<><path d="m9 18 6-6-6-6"/></>} />,
+            Wallet: <Icon path={<><path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-2-2"/><path d="M3 7h18"/><path d="M15 12h-2"/></>} />,
+            Landmark: <Icon path={<><line x1="3" x2="21" y1="22" y2="22"/><line x1="6" x2="6" y1="18" y2="11"/><line x1="10" x2="10" y1="18" y2="11"/><line x1="14" x2="14" y1="18" y2="11"/><line x1="18" x2="18" y1="18" y2="11"/><polygon points="12 2 20 7 4 7"/></>} />,
+            PiggyBank: <Icon path={<><path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2.5 0-.8.3-2.4-.6-2.6-.9-.2-1.8.1-1.1 1.6.4 1 1 1.7 1 2.9 0 2-2 3-2 3"/><path d="M13.5 13.5 15 12"/><path d="M16.5 15 18 13.5"/></>} />,
+            Sun: <Icon path={<><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></>} />,
+            Moon: <Icon path={<><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></>} />,
+            Undo2: <Icon path={<><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></>} />
+        };
+
+        const IconWrapper = ({ name, className }) => {
+            if (!Icons[name]) return null;
+            return React.cloneElement(Icons[name], { className });
+        };
+
+        // --- CONSTANTS ---
+        const NEW_REGIME_SLABS = [
+            { prevLimit: 0, limit: 400000, rate: 0 },
+            { prevLimit: 400000, limit: 800000, rate: 0.05 },
+            { prevLimit: 800000, limit: 1200000, rate: 0.10 },
+            { prevLimit: 1200000, limit: 1600000, rate: 0.15 },
+            { prevLimit: 1600000, limit: 2000000, rate: 0.20 },
+            { prevLimit: 2000000, limit: 2400000, rate: 0.25 },
+            { prevLimit: 2400000, limit: Infinity, rate: 0.30 },
+        ];
+
+        const OLD_REGIME_SLABS = [
+            { prevLimit: 0, limit: 250000, rate: 0 },
+            { prevLimit: 250000, limit: 500000, rate: 0.05 },
+            { prevLimit: 500000, limit: 1000000, rate: 0.20 },
+            { prevLimit: 1000000, limit: Infinity, rate: 0.30 },
+        ];
+
+        const STANDARD_DEDUCTION_NEW = 75000;
+        const STANDARD_DEDUCTION_OLD = 50000;
+        const CESS_RATE = 0.04;
+
+        // --- HELPER FUNCTIONS ---
+        const formatCurrency = (amount) => {
+            return new Intl.NumberFormat('en-IN', {
+                style: 'currency',
+                currency: 'INR',
+                maximumFractionDigits: 0,
+            }).format(amount);
+        };
+
+        // --- COMPONENTS ---
+        const CountUp = ({ value, duration = 800, prefix = '₹', className = '' }) => {
+            const [displayValue, setDisplayValue] = useState(value);
+            const startValue = useRef(value);
+            const startTime = useRef(null);
+
+            useEffect(() => {
+                startValue.current = displayValue;
+                startTime.current = null;
+                
+                const step = (timestamp) => {
+                    if (!startTime.current) startTime.current = timestamp;
+                    const progress = Math.min((timestamp - startTime.current) / duration, 1);
+                    const ease = 1 - Math.pow(1 - progress, 4);
+                    const current = startValue.current + (value - startValue.current) * ease;
+                    setDisplayValue(current);
+                    
+                    if (progress < 1) {
+                        requestAnimationFrame(step);
+                    }
+                };
+                requestAnimationFrame(step);
+            }, [value, duration]);
+
+            return (
+                <span className={className}>
+                    {prefix}{new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(Math.round(displayValue))}
+                </span>
+            );
+        };
+
+        const calculateSurcharge = (tax, income, isNewRegime) => {
+            let rate = 0;
+            if (income > 5000000 && income <= 10000000) rate = 0.10;
+            else if (income > 10000000 && income <= 20000000) rate = 0.15;
+            else if (income > 20000000) rate = isNewRegime ? 0.25 : 0.25; 
+            if (!isNewRegime && income > 50000000) rate = 0.37;
+            return tax * rate;
+        };
+
+        const calculateTax = (taxableIncome, slabs, isNewRegime) => {
+            if (taxableIncome <= 0) return { totalTax: 0, slabBreakdown: [], cess: 0, surcharge: 0, rebate: 0 };
+
+            let remainingIncome = taxableIncome;
+            let calculatedTax = 0;
+            const slabBreakdown = [];
+            const isRebateApplicable = isNewRegime ? taxableIncome <= 1200000 : taxableIncome <= 500000;
+
+            for (const slab of slabs) {
+                const slabRange = slab.limit === Infinity ? (taxableIncome - slab.prevLimit) : (slab.limit - slab.prevLimit);
+                if (remainingIncome > 0) {
+                    const incomeInSlab = Math.min(remainingIncome, slabRange);
+                    if (incomeInSlab > 0) {
+                        const taxForSlab = incomeInSlab * slab.rate;
+                        calculatedTax += taxForSlab;
+                        slabBreakdown.push({
+                            label: slab.limit === Infinity ? `> ${formatCurrency(slab.prevLimit)}` : `${formatCurrency(slab.prevLimit)} - ${formatCurrency(slab.limit)}`,
+                            amount: incomeInSlab,
+                            rate: slab.rate,
+                            tax: taxForSlab
+                        });
+                        remainingIncome -= incomeInSlab;
+                    }
+                }
+            }
+
+            let rebate = 0;
+            if (isRebateApplicable) {
+                rebate = calculatedTax;
+                calculatedTax = 0;
+            }
+
+            const surcharge = calculateSurcharge(calculatedTax, taxableIncome, isNewRegime);
+            const taxAfterSurcharge = calculatedTax + surcharge;
+            const cess = taxAfterSurcharge * CESS_RATE;
+            const totalTax = taxAfterSurcharge + cess;
+
+            return { totalTax, slabBreakdown, cess, surcharge, rebate };
+        };
+
+        const LiquidSlabs = ({ taxableIncome, slabs, isDark }) => {
+            return (
+                <div className="space-y-4">
+                    {slabs.map((slab, idx) => {
+                        const slabCapacity = slab.limit === Infinity ? (Math.max(0, taxableIncome - slab.prevLimit) * 1.2) : (slab.limit - slab.prevLimit);
+                        const safeCapacity = slabCapacity === 0 ? 1 : slabCapacity;
+                        const incomeInSlab = Math.min(Math.max(0, taxableIncome - slab.prevLimit), safeCapacity);
+                        const taxForSlab = incomeInSlab * slab.rate;
+                        
+                        let fillPercentage = 0;
+                        if (slab.limit === Infinity) {
+                            fillPercentage = incomeInSlab > 0 ? 100 : 0; 
+                        } else {
+                            fillPercentage = Math.min(100, (incomeInSlab / safeCapacity) * 100);
+                        }
+
+                        const taxFillPercentage = Math.min(100, (taxForSlab / safeCapacity) * 100);
+                        const isFilled = fillPercentage > 0;
+                        const isFull = fillPercentage >= 100;
+
+                        return (
+                            <div key={idx} className="relative">
+                                <div className="flex justify-between text-xs mb-1 text-slate-500 dark:text-slate-400">
+                                    <span>{slab.limit === Infinity ? `Above ${formatCurrency(slab.prevLimit)}` : `${formatCurrency(slab.prevLimit)} - ${formatCurrency(slab.limit)}`}</span>
+                                    <span className={`font-medium transition-colors ${isFilled ? 'text-slate-800 dark:text-slate-200' : 'text-slate-400'}`}>{slab.rate * 100}% Rate</span>
+                                </div>
+                                <div className="h-9 w-full bg-slate-100 dark:bg-slate-800 rounded-lg overflow-hidden relative shadow-inner">
+                                    <div className="absolute inset-0 z-20 flex items-center justify-between px-3 text-xs font-semibold pointer-events-none">
+                                        <span className={`${isFilled ? 'text-white drop-shadow-md' : 'text-slate-400'}`}>{incomeInSlab > 0 ? formatCurrency(incomeInSlab) : ''}</span>
+                                        {taxForSlab > 0 && (
+                                            <span className="text-red-100 bg-red-900/40 px-1.5 py-0.5 rounded text-[10px] backdrop-blur-[1px]">Tax: {formatCurrency(taxForSlab)}</span>
+                                        )}
+                                    </div>
+                                    <div className={`absolute top-0 left-0 bottom-0 h-full transition-all duration-1000 ease-out ${idx % 2 === 0 ? 'bg-gradient-to-r from-indigo-500 to-indigo-400' : 'bg-gradient-to-r from-indigo-600 to-indigo-500'}`} style={{ width: `${fillPercentage}%` }}></div>
+                                    {taxFillPercentage > 0 && (
+                                        <div className="absolute top-0 left-0 bottom-0 h-full bg-red-500/60 dark:bg-red-500/50 transition-all duration-1000 ease-out border-r border-red-400/50" style={{ width: `${taxFillPercentage}%` }}>
+                                            <div className="w-full h-full opacity-30" style={{ backgroundImage: 'linear-gradient(45deg, #000 25%, transparent 25%, transparent 50%, #000 50%, #000 75%, transparent 75%, transparent)', backgroundSize: '8px 8px' }}></div>
+                                        </div>
+                                    )}
+                                    {isFilled && !isFull && (
+                                        <div className="absolute inset-0 bg-white/10 animate-pulse pointer-events-none" style={{ width: `${fillPercentage}%` }}></div>
+                                    )}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            );
+        };
+
+        const InteractiveDonutChart = ({ data, total, isDark }) => {
+            const [activeSlice, setActiveSlice] = useState(null);
+            let currentAngle = 0;
+            const radius = 40;
+            const circumference = 2 * Math.PI * radius;
+
+            useEffect(() => { setActiveSlice(null); }, [total]);
+
+            return (
+                <div className="flex flex-col md:flex-row items-center justify-center gap-8 py-6">
+                    <div className="relative w-56 h-56 sm:w-64 sm:h-64 flex-shrink-0 group">
+                        <svg viewBox="0 0 100 100" className="w-full h-full transform -rotate-90">
+                            <circle cx="50" cy="50" r={radius} fill="transparent" stroke={isDark ? "#334155" : "#f1f5f9"} strokeWidth="20" />
+                            {!activeSlice && total > 0 && data.map((item) => {
+                                const percentage = item.value / total;
+                                const strokeLength = circumference * percentage;
+                                const spaceLength = circumference - strokeLength;
+                                const circle = (
+                                    <circle key={item.id} cx="50" cy="50" r={radius} fill="transparent" stroke={item.color} strokeWidth="20" strokeDasharray={`${strokeLength} ${spaceLength}`} strokeDashoffset={-1 * ((currentAngle) / 360) * circumference} className="transition-all duration-500 ease-out cursor-pointer hover:opacity-80" onClick={() => item.details && setActiveSlice(item)} />
+                                );
+                                currentAngle += percentage * 360;
+                                return circle;
+                            })}
+                            {activeSlice && <circle cx="50" cy="50" r={radius} fill="transparent" stroke={activeSlice.color} strokeWidth="20" className="transition-all duration-500" />}
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                            {activeSlice ? (
+                                <div className="text-center animate-in zoom-in duration-300 px-4">
+                                    <span className="text-[10px] sm:text-xs text-slate-400 dark:text-slate-500 font-medium block mb-1">Breakdown</span>
+                                    <span className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100 leading-tight">{activeSlice.label}</span>
+                                </div>
+                            ) : (
+                                <>
+                                    <span className="text-[10px] sm:text-xs text-slate-400 dark:text-slate-500 font-medium">Total CTC</span>
+                                    <span className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100">{formatCurrency(total)}</span>
+                                </>
+                            )}
+                        </div>
+                        {activeSlice && (
+                            <button onClick={(e) => { e.stopPropagation(); setActiveSlice(null); }} className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 mt-8 z-10 p-1 rounded-full bg-white dark:bg-slate-800 shadow-md text-slate-500 hover:text-indigo-600 transition-colors" title="Back">
+                                <IconWrapper name="Undo2" className="h-4 w-4" />
+                            </button>
+                        )}
+                    </div>
+                    <div className="flex-1 w-full space-y-3">
+                        {activeSlice ? (
+                            <div className="space-y-2 animate-in slide-in-from-right-4 duration-300">
+                                <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-700">
+                                    <h5 className="font-semibold text-slate-700 dark:text-slate-200">{activeSlice.label} Details</h5>
+                                    <button onClick={() => setActiveSlice(null)} className="text-xs text-indigo-500 hover:underline">Back</button>
+                                </div>
+                                {activeSlice.details?.map((detail, idx) => (
+                                    <div key={idx} className="flex justify-between items-center p-2 rounded bg-slate-50 dark:bg-slate-800/50">
+                                        <span className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">{detail.label}</span>
+                                        <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-200">{formatCurrency(detail.value)}</span>
+                                    </div>
+                                ))}
+                                <div className="mt-2 pt-2 border-t border-slate-100 dark:border-slate-700 flex justify-between font-bold text-slate-800 dark:text-slate-100">
+                                    <span>Total</span>
+                                    <span>{formatCurrency(activeSlice.value)}</span>
+                                </div>
+                            </div>
+                        ) : (
+                            data.map((item) => (
+                                <div key={item.id} onClick={() => item.details && setActiveSlice(item)} className={`flex items-center justify-between p-3 rounded-lg bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 shadow-sm transition-all ${item.details ? 'cursor-pointer hover:border-indigo-300 dark:hover:border-indigo-700 hover:shadow-md' : ''}`}>
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-2 rounded-full bg-slate-50 dark:bg-slate-900 text-slate-600 dark:text-slate-400">
+                                            {item.icon}
+                                        </div>
+                                        <div>
+                                            <div className="flex items-center gap-1">
+                                                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{item.label}</p>
+                                                {item.details && <IconWrapper name="ChevronRight" className="h-3 w-3 text-slate-300" />}
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }}></div>
+                                                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                                                    {total > 0 ? Math.round((item.value / total) * 100) : 0}%
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <span className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-200">{formatCurrency(item.value)}</span>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // --- MAIN APP ---
+        function App() {
+            const [darkMode, setDarkMode] = useState(false);
+            const [fixedPay, setFixedPay] = useState(1200000); 
+            const [employerPF, setEmployerPF] = useState(0); 
+            const [employerPFType, setEmployerPFType] = useState('Exclusive');
+            const [employeePF, setEmployeePF] = useState(0); 
+            const [employeePFType, setEmployeePFType] = useState('Inclusive');
+            const [variablePercentage, setVariablePercentage] = useState(10); 
+            const [variableFrequency, setVariableFrequency] = useState('Annually');
+            
+            const [deduction80C, setDeduction80C] = useState(150000);
+            const [deduction80D, setDeduction80D] = useState(25000);
+            const [hra, setHra] = useState(0);
+            const [nps, setNps] = useState(0); 
+            const [ptState, setPtState] = useState('None / Other (0 PT)');
+            const [professionalTax, setProfessionalTax] = useState(0);
+            
+            const [showDeductions, setShowDeductions] = useState(false);
+            const [activeTab, setActiveTab] = useState('overview');
+            const [selectedRegime, setSelectedRegime] = useState('New');
+
+            useEffect(() => {
+                const ptMap = {
+                    'Maharashtra': 2500, 'Karnataka': 2400, 'Telangana': 2400, 'Tamil Nadu': 2500, 'Andhra Pradesh': 2500, 'Gujarat': 2400, 'None / Other (0 PT)': 0
+                };
+                if (ptState !== 'Custom' && ptMap[ptState] !== undefined) {
+                    setProfessionalTax(ptMap[ptState]);
+                }
+            }, [ptState]);
+
+            const frequencyMap = { 'Monthly': 12, 'Quarterly': 4, 'Half-Yearly': 2, 'Annually': 1 };
+            const totalVariablePay = fixedPay * (variablePercentage / 100);
+            const variablePayPerPayout = totalVariablePay / frequencyMap[variableFrequency];
+
+            let calculatedGross = fixedPay;
+            if (employerPFType === 'Exclusive') calculatedGross += employerPF;
+            if (employeePFType === 'Exclusive') calculatedGross += employeePF;
+            calculatedGross += totalVariablePay;
+            const grossAnnualIncome = calculatedGross;
+
+            const taxableIncomeNew = Math.max(0, grossAnnualIncome - STANDARD_DEDUCTION_NEW - nps - employerPF);
+            const taxNew = calculateTax(taxableIncomeNew, NEW_REGIME_SLABS, true);
+
+            const totalDeductionsOld = STANDARD_DEDUCTION_OLD + deduction80C + deduction80D + hra + employerPF + professionalTax;
+            const taxableIncomeOld = Math.max(0, grossAnnualIncome - totalDeductionsOld);
+            const taxOld = calculateTax(taxableIncomeOld, OLD_REGIME_SLABS, false);
+
+            const betterRegime = taxNew.totalTax < taxOld.totalTax ? 'New' : 'Old';
+            const savings = Math.abs(taxNew.totalTax - taxOld.totalTax);
+
+            // TDS Distribution Logic
+            let grossFixedIncome = fixedPay;
+            if (employerPFType === 'Exclusive') grossFixedIncome += employerPF;
+            if (employeePFType === 'Exclusive') grossFixedIncome += employeePF;
+            
+            const taxableIncomeNewFixed = Math.max(0, grossFixedIncome - STANDARD_DEDUCTION_NEW - nps - employerPF);
+            const taxNewFixed = calculateTax(taxableIncomeNewFixed, NEW_REGIME_SLABS, true);
+            
+            const taxableIncomeOldFixed = Math.max(0, grossFixedIncome - totalDeductionsOld);
+            const taxOldFixed = calculateTax(taxableIncomeOldFixed, OLD_REGIME_SLABS, false);
+
+            const taxOnVariableNew = taxNew.totalTax - taxNewFixed.totalTax;
+            const taxOnVariableOld = taxOld.totalTax - taxOldFixed.totalTax;
+
+            const pieChartData = useMemo(() => {
+                const currentTax = selectedRegime === 'New' ? taxNew.totalTax : taxOld.totalTax;
+                const taxes = currentTax + professionalTax;
+                const retirement = employerPF + employeePF + nps;
+                let investments80C80D = 0;
+                if (selectedRegime === 'Old') {
+                    const outOfPocket80C = Math.max(0, deduction80C - employeePF);
+                    investments80C80D = outOfPocket80C + deduction80D;
+                }
+                const netTakeHome = grossAnnualIncome - taxes - retirement;
+                const discretionaryNet = Math.max(0, netTakeHome - investments80C80D);
+
+                const data = [
+                    { id: 'net', label: investments80C80D > 0 ? 'Discretionary Net Pay' : 'Net Take-Home Pay', value: discretionaryNet, color: '#10b981', icon: <IconWrapper name="Wallet" className="h-4 w-4" /> },
+                    { id: 'taxes', label: 'Taxes', value: taxes, color: '#ef4444', icon: <IconWrapper name="Landmark" className="h-4 w-4" />, details: [{ label: 'Income Tax', value: currentTax }, { label: 'Professional Tax', value: professionalTax }] },
+                    { id: 'retirement', label: 'Retirement (PF + NPS)', value: retirement, color: '#6366f1', icon: <IconWrapper name="PiggyBank" className="h-4 w-4" />, details: [{ label: 'Employer PF', value: employerPF }, { label: 'Employee PF', value: employeePF }, { label: 'NPS (80CCD2)', value: nps }] }
+                ];
+                if (investments80C80D > 0) {
+                    data.push({ id: 'deductions', label: 'Tax Saving Inv. (80C/80D)', value: investments80C80D, color: '#f59e0b', icon: <IconWrapper name="TrendingUp" className="h-4 w-4" />, details: [{ label: '80C (Other)', value: Math.max(0, deduction80C - employeePF) }, { label: '80D (Medical)', value: deduction80D }] });
+                }
+                return data;
+            }, [grossAnnualIncome, taxNew.totalTax, taxOld.totalTax, professionalTax, employerPF, employeePF, nps, selectedRegime, deduction80C, deduction80D]);
+
+            const monthlyData = useMemo(() => {
+                const months = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
+                const annualFixedGross = grossAnnualIncome - totalVariablePay;
+                const monthlyGrossFixed = annualFixedGross / 12;
+                const monthlyEmployerPF = employerPF / 12;
+                const monthlyEmployeePF = employeePF / 12;
+                const monthlyPT = professionalTax / 12;
+                const baseMonthlyTDSNew = taxNewFixed.totalTax / 12;
+                const baseMonthlyTDSOld = taxOldFixed.totalTax / 12;
+                const payoutCount = frequencyMap[variableFrequency];
+                const variableTDSPerPayoutNew = taxOnVariableNew / payoutCount;
+                const variableTDSPerPayoutOld = taxOnVariableOld / payoutCount;
+
+                return months.map((month, index) => {
+                    let isVariablePayout = false;
+                    if (variableFrequency === 'Monthly') isVariablePayout = true;
+                    else if (variableFrequency === 'Quarterly' && (index % 3 === 0)) isVariablePayout = true;
+                    else if (variableFrequency === 'Half-Yearly' && (index % 6 === 0)) isVariablePayout = true;
+                    else if (variableFrequency === 'Annually' && index === 0) isVariablePayout = true;
+
+                    const currentVariable = isVariablePayout ? variablePayPerPayout : 0;
+                    const currentGross = monthlyGrossFixed + currentVariable;
+                    const currentTDSNew = baseMonthlyTDSNew + (isVariablePayout ? variableTDSPerPayoutNew : 0);
+                    const currentTDSOld = baseMonthlyTDSOld + (isVariablePayout ? variableTDSPerPayoutOld : 0);
+                    const currentNetNew = currentGross - currentTDSNew - monthlyEmployerPF - monthlyEmployeePF - monthlyPT;
+                    const currentNetOld = currentGross - currentTDSOld - monthlyEmployerPF - monthlyEmployeePF - monthlyPT;
+
+                    return { month, gross: currentGross, variable: currentVariable, tdsNew: currentTDSNew, netNew: currentNetNew, tdsOld: currentTDSOld, netOld: currentNetOld };
+                });
+            }, [grossAnnualIncome, totalVariablePay, employerPF, employeePF, variablePayPerPayout, variableFrequency, professionalTax, taxNewFixed.totalTax, taxOldFixed.totalTax, taxOnVariableNew, taxOnVariableOld, frequencyMap]);
+
+            return (
+                <div className={`${darkMode ? "dark" : ""}`}>
+                    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 font-sans text-slate-900 dark:text-slate-100 pb-12 transition-colors duration-200">
+                        <header className="bg-indigo-900 dark:bg-indigo-950 text-white shadow-lg sticky top-0 z-50">
+                            <div className="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8 flex justify-between items-center">
+                                <div className="flex items-center space-x-3">
+                                    <div className="p-2 bg-indigo-700 dark:bg-indigo-800 rounded-lg">
+                                        <IconWrapper name="Calculator" className="h-6 w-6 text-indigo-100" />
+                                    </div>
+                                    <div>
+                                        <h1 className="text-lg sm:text-xl font-bold tracking-tight">TaxPortal <span className="text-indigo-300 font-light hidden sm:inline">FY 2025-26</span></h1>
+                                        <p className="text-[10px] sm:text-xs text-indigo-200">Assessment Year 2026-27</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center space-x-2 md:space-x-6 text-sm font-medium">
+                                    <span className="hidden md:flex items-center space-x-2 bg-indigo-800 dark:bg-indigo-900 px-3 py-1 rounded-full text-indigo-200 border border-indigo-700 dark:border-indigo-800">
+                                        <IconWrapper name="Calendar" className="h-4 w-4" />
+                                        <span>Today: Feb 12, 2026</span>
+                                    </span>
+                                    <button onClick={() => setDarkMode(!darkMode)} className="p-2 rounded-full bg-indigo-800 dark:bg-indigo-900 text-indigo-100 hover:bg-indigo-700 transition-colors focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 focus:outline-none">
+                                        <IconWrapper name={darkMode ? "Sun" : "Moon"} className="h-5 w-5" />
+                                    </button>
+                                </div>
+                            </div>
+                        </header>
+
+                        <main className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
+                                <div className="lg:col-span-4 space-y-6">
+                                    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden transition-colors">
+                                        <div className="px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex justify-between items-center">
+                                            <h2 className="font-semibold text-slate-800 dark:text-slate-100 flex items-center">
+                                                <IconWrapper name="IndianRupee" className="h-4 w-4 mr-2 text-indigo-600 dark:text-indigo-400" /> Income Details
+                                            </h2>
+                                        </div>
+                                        <div className="p-4 sm:p-6 space-y-5">
+                                            <div>
+                                                <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Fixed Annual Salary</label>
+                                                <div className="relative">
+                                                    <span className="absolute left-3 top-2.5 text-slate-400 dark:text-slate-500">₹</span>
+                                                    <input type="number" value={fixedPay} onChange={(e) => setFixedPay(Number(e.target.value))} className="w-full pl-8 pr-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-colors text-slate-900 dark:text-slate-100" />
+                                                </div>
+                                                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Basic + Allowances (Fixed)</p>
+                                            </div>
+                                            <div>
+                                                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-1 gap-1">
+                                                    <label className="block text-sm font-medium text-slate-600 dark:text-slate-400">Employer PF Contribution</label>
+                                                    <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5 w-fit">
+                                                        <button onClick={() => setEmployerPFType('Inclusive')} className={`px-2 py-0.5 text-[10px] rounded-md font-medium transition-all ${employerPFType === 'Inclusive' ? 'bg-white dark:bg-slate-600 text-indigo-600 dark:text-indigo-300 shadow-sm' : 'text-slate-500 dark:text-slate-400'}`}>Inclusive</button>
+                                                        <button onClick={() => setEmployerPFType('Exclusive')} className={`px-2 py-0.5 text-[10px] rounded-md font-medium transition-all ${employerPFType === 'Exclusive' ? 'bg-white dark:bg-slate-600 text-indigo-600 dark:text-indigo-300 shadow-sm' : 'text-slate-500 dark:text-slate-400'}`}>Exclusive</button>
+                                                    </div>
+                                                </div>
+                                                <div className="relative">
+                                                    <span className="absolute left-3 top-2.5 text-slate-400 dark:text-slate-500">₹</span>
+                                                    <input type="number" value={employerPF} onChange={(e) => setEmployerPF(Number(e.target.value))} className="w-full pl-8 pr-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-colors text-slate-900 dark:text-slate-100" />
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-1 gap-1">
+                                                    <label className="block text-sm font-medium text-slate-600 dark:text-slate-400">Employee PF Contribution</label>
+                                                    <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-0.5 w-fit">
+                                                        <button onClick={() => setEmployeePFType('Inclusive')} className={`px-2 py-0.5 text-[10px] rounded-md font-medium transition-all ${employeePFType === 'Inclusive' ? 'bg-white dark:bg-slate-600 text-indigo-600 dark:text-indigo-300 shadow-sm' : 'text-slate-500 dark:text-slate-400'}`}>Inclusive</button>
+                                                        <button onClick={() => setEmployeePFType('Exclusive')} className={`px-2 py-0.5 text-[10px] rounded-md font-medium transition-all ${employeePFType === 'Exclusive' ? 'bg-white dark:bg-slate-600 text-indigo-600 dark:text-indigo-300 shadow-sm' : 'text-slate-500 dark:text-slate-400'}`}>Exclusive</button>
+                                                    </div>
+                                                </div>
+                                                <div className="relative">
+                                                    <span className="absolute left-3 top-2.5 text-slate-400 dark:text-slate-500">₹</span>
+                                                    <input type="number" value={employeePF} onChange={(e) => setEmployeePF(Number(e.target.value))} className="w-full pl-8 pr-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-colors text-slate-900 dark:text-slate-100" />
+                                                </div>
+                                            </div>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                                <div>
+                                                    <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Variable Pay %</label>
+                                                    <div className="relative">
+                                                        <input type="number" value={variablePercentage} onChange={(e) => setVariablePercentage(Number(e.target.value))} className="w-full pl-3 pr-8 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900 dark:text-slate-100" />
+                                                        <span className="absolute right-3 top-2.5 text-slate-400 dark:text-slate-500">%</span>
+                                                    </div>
+                                                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Total: {formatCurrency(totalVariablePay)}</p>
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Frequency</label>
+                                                    <select value={variableFrequency} onChange={(e) => setVariableFrequency(e.target.value)} className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900 dark:text-slate-100">
+                                                        <option>Monthly</option>
+                                                        <option>Quarterly</option>
+                                                        <option>Half-Yearly</option>
+                                                        <option>Annually</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div className="pt-4 border-t border-slate-100 dark:border-slate-800">
+                                                <div className="flex justify-between items-center mb-2">
+                                                    <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Total Gross Income</span>
+                                                    <span className="text-lg font-bold text-slate-800 dark:text-slate-100">{formatCurrency(grossAnnualIncome)}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden transition-colors">
+                                        <button onClick={() => setShowDeductions(!showDeductions)} className="w-full px-4 sm:px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 flex justify-between items-center hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                            <h2 className="font-semibold text-slate-800 dark:text-slate-100 flex items-center">
+                                                <IconWrapper name="PieChart" className="h-4 w-4 mr-2 text-indigo-600 dark:text-indigo-400" /> Deductions & Exemptions
+                                            </h2>
+                                            <IconWrapper name={showDeductions ? "ChevronUp" : "ChevronDown"} className="h-4 w-4 text-slate-500" />
+                                        </button>
+                                        {showDeductions && (
+                                            <div className="p-4 sm:p-6 space-y-5 animate-in slide-in-from-top-2 duration-200">
+                                                <div className="p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-xs text-blue-700 dark:text-blue-300 border border-blue-100 dark:border-blue-800 flex items-start">
+                                                    <IconWrapper name="Info" className="h-4 w-4 mr-2 mt-0.5 shrink-0" />
+                                                    Most deductions (80C, 80D, HRA, Prof. Tax) apply ONLY to Old Regime.
+                                                </div>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                                    <div>
+                                                        <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">State (Prof. Tax)</label>
+                                                        <select value={ptState} onChange={(e) => setPtState(e.target.value)} className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900 dark:text-slate-100">
+                                                            <option>None / Other (0 PT)</option>
+                                                            <option>Maharashtra</option>
+                                                            <option>Karnataka</option>
+                                                            <option>Telangana</option>
+                                                            <option>Tamil Nadu</option>
+                                                            <option>Andhra Pradesh</option>
+                                                            <option>Gujarat</option>
+                                                            <option>Custom</option>
+                                                        </select>
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Professional Tax</label>
+                                                        <div className="relative">
+                                                            <span className="absolute left-3 top-2.5 text-slate-400 dark:text-slate-500">₹</span>
+                                                            <input type="number" value={professionalTax} onChange={(e) => { setProfessionalTax(Number(e.target.value)); setPtState('Custom'); }} className="w-full pl-8 pr-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900 dark:text-slate-100" />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Section 80C</label>
+                                                    <input type="number" value={deduction80C} onChange={(e) => setDeduction80C(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900 dark:text-slate-100" placeholder="Max 1.5L" />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">Section 80D (Medical)</label>
+                                                    <input type="number" value={deduction80D} onChange={(e) => setDeduction80D(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900 dark:text-slate-100" />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">HRA Exemption</label>
+                                                    <input type="number" value={hra} onChange={(e) => setHra(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900 dark:text-slate-100" placeholder="Calculated HRA Amount" />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-sm font-medium text-slate-600 dark:text-slate-400 mb-1">NPS (80CCD(2))</label>
+                                                    <input type="number" value={nps} onChange={(e) => setNps(Number(e.target.value))} className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-slate-900 dark:text-slate-100" placeholder="Applies to New Regime too" />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="lg:col-span-8 space-y-6">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div onClick={() => setSelectedRegime('New')} className={`rounded-2xl p-4 sm:p-6 border-2 transition-all cursor-pointer ${selectedRegime === 'New' ? 'ring-2 ring-offset-2 ring-indigo-500 dark:ring-offset-slate-900' : ''} ${betterRegime === 'New' ? 'bg-indigo-50 dark:bg-indigo-900/30 border-indigo-500 shadow-md' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-indigo-300 dark:hover:border-indigo-700'}`}>
+                                            <div className="flex justify-between items-start mb-4">
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${selectedRegime === 'New' ? 'border-indigo-600 bg-indigo-600 dark:border-indigo-400 dark:bg-indigo-400' : 'border-slate-300 dark:border-slate-600'}`}>
+                                                        {selectedRegime === 'New' && <div className="w-1.5 h-1.5 bg-white dark:bg-slate-900 rounded-full"></div>}
+                                                    </div>
+                                                    <h3 className="font-bold text-slate-800 dark:text-slate-100 text-lg">New Regime</h3>
+                                                </div>
+                                                {betterRegime === 'New' && <div className="flex items-center text-green-600 dark:text-green-400 text-xs font-bold bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded-full"><IconWrapper name="CheckCircle2" className="h-3 w-3 mr-1" /> Recommended</div>}
+                                            </div>
+                                            <div className="space-y-2">
+                                                <div className="flex justify-between text-sm text-slate-600 dark:text-slate-400"><span>Taxable Income</span><span>{formatCurrency(taxableIncomeNew)}</span></div>
+                                                <div className="flex justify-between items-center pt-3 border-t border-slate-200/60 dark:border-slate-700">
+                                                    <span className="font-semibold text-slate-700 dark:text-slate-300">Annual Tax</span>
+                                                    <CountUp value={taxNew.totalTax} className="font-bold text-xl text-indigo-700 dark:text-indigo-400" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div onClick={() => setSelectedRegime('Old')} className={`rounded-2xl p-4 sm:p-6 border-2 transition-all cursor-pointer ${selectedRegime === 'Old' ? 'ring-2 ring-offset-2 ring-emerald-500 dark:ring-offset-slate-900' : ''} ${betterRegime === 'Old' ? 'bg-emerald-50 dark:bg-emerald-900/30 border-emerald-500 shadow-md' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700'}`}>
+                                            <div className="flex justify-between items-start mb-4">
+                                                <div className="flex items-center gap-2 mb-1">
+                                                    <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${selectedRegime === 'Old' ? 'border-emerald-600 bg-emerald-600 dark:border-emerald-400 dark:bg-emerald-400' : 'border-slate-300 dark:border-slate-600'}`}>
+                                                        {selectedRegime === 'Old' && <div className="w-1.5 h-1.5 bg-white dark:bg-slate-900 rounded-full"></div>}
+                                                    </div>
+                                                    <h3 className="font-bold text-slate-800 dark:text-slate-100 text-lg">Old Regime</h3>
+                                                </div>
+                                                {betterRegime === 'Old' && <div className="flex items-center text-green-600 dark:text-green-400 text-xs font-bold bg-green-100 dark:bg-green-900/30 px-2 py-1 rounded-full"><IconWrapper name="CheckCircle2" className="h-3 w-3 mr-1" /> Recommended</div>}
+                                            </div>
+                                            <div className="space-y-2">
+                                                <div className="flex justify-between text-sm text-slate-600 dark:text-slate-400"><span>Taxable Income</span><span>{formatCurrency(taxableIncomeOld)}</span></div>
+                                                <div className="flex justify-between items-center pt-3 border-t border-slate-200/60 dark:border-slate-700">
+                                                    <span className="font-semibold text-slate-700 dark:text-slate-300">Annual Tax</span>
+                                                    <CountUp value={taxOld.totalTax} className="font-bold text-xl text-emerald-700 dark:text-emerald-400" />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-gradient-to-r from-slate-800 to-slate-900 dark:from-slate-700 dark:to-slate-900 rounded-xl p-4 text-white shadow-lg flex items-center justify-between border border-slate-700 dark:border-slate-600">
+                                        <div className="flex items-center">
+                                            <div className="bg-white/10 p-2 rounded-full mr-3"><IconWrapper name={betterRegime === 'New' ? "TrendingUp" : "TrendingDown"} className="h-5 w-5 text-green-400" /></div>
+                                            <div>
+                                                <p className="font-semibold text-sm md:text-base">Recommendation: Opt for the <span className="text-green-400 font-bold">{betterRegime} Regime</span></p>
+                                                <p className="text-xs text-slate-300">You save <CountUp value={savings} className="font-bold text-white" /> annually.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden transition-colors">
+                                        <div className="flex border-b border-slate-200 dark:border-slate-800">
+                                            <button onClick={() => setActiveTab('overview')} className={`flex-1 py-4 text-sm font-medium transition-colors ${activeTab === 'overview' ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 bg-indigo-50/30 dark:bg-indigo-900/20' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'}`}>Visuals & Charts</button>
+                                            <button onClick={() => setActiveTab('monthly')} className={`flex-1 py-4 text-sm font-medium transition-colors ${activeTab === 'monthly' ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 bg-indigo-50/30 dark:bg-indigo-900/20' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'}`}>Monthly Breakdown</button>
+                                            <button onClick={() => setActiveTab('breakdown')} className={`flex-1 py-4 text-sm font-medium transition-colors ${activeTab === 'breakdown' ? 'text-indigo-600 dark:text-indigo-400 border-b-2 border-indigo-600 dark:border-indigo-400 bg-indigo-50/30 dark:bg-indigo-900/20' : 'text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'}`}>Detailed Calculation</button>
+                                        </div>
+                                        <div className="p-4 sm:p-6">
+                                            {activeTab === 'overview' && (
+                                                <div className="space-y-8">
+                                                    <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-4 sm:p-6 border border-slate-200 dark:border-slate-700">
+                                                        <div className="flex items-center justify-between mb-4">
+                                                            <h4 className="font-bold text-slate-800 dark:text-slate-100 flex items-center text-sm sm:text-base"><IconWrapper name="PieChart" className="h-5 w-5 mr-2 text-indigo-600 dark:text-indigo-400" /> Salary Distribution ({selectedRegime} Regime)</h4>
+                                                        </div>
+                                                        <InteractiveDonutChart data={pieChartData} total={grossAnnualIncome} isDark={darkMode} />
+                                                    </div>
+                                                    <div>
+                                                        <h4 className="font-semibold text-slate-700 dark:text-slate-300 mb-4 flex items-center text-sm sm:text-base">Tax Bracket "Filling" ({selectedRegime} Regime)</h4>
+                                                        <LiquidSlabs taxableIncome={selectedRegime === 'New' ? taxableIncomeNew : taxableIncomeOld} slabs={selectedRegime === 'New' ? NEW_REGIME_SLABS : OLD_REGIME_SLABS} isDark={darkMode} />
+                                                    </div>
+                                                </div>
+                                            )}
+                                            {activeTab === 'monthly' && (
+                                                <div className="overflow-x-auto">
+                                                    <table className="w-full text-xs sm:text-sm text-left text-slate-600 dark:text-slate-300">
+                                                        <thead className="text-xs text-slate-500 dark:text-slate-400 uppercase bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
+                                                            <tr>
+                                                                <th className="px-2 sm:px-4 py-3 font-medium">Month</th>
+                                                                <th className="px-2 sm:px-4 py-3 font-medium">Gross Pay</th>
+                                                                <th className="px-2 sm:px-4 py-3 font-medium text-red-600 dark:text-red-400">TDS</th>
+                                                                <th className="px-2 sm:px-4 py-3 font-medium text-green-600 dark:text-green-400">Net Pay</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                            {monthlyData.map((row, idx) => (
+                                                                <tr key={idx} className={`hover:bg-slate-50 dark:hover:bg-slate-800 ${row.variable > 0 ? 'bg-indigo-50/30 dark:bg-indigo-900/20' : ''}`}>
+                                                                    <td className="px-2 sm:px-4 py-3 font-medium text-slate-800 dark:text-slate-200">{row.month}{row.variable > 0 && <span className="ml-1 sm:ml-2 text-[10px] bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300 px-1.5 py-0.5 rounded-full">Bonus</span>}</td>
+                                                                    <td className="px-2 sm:px-4 py-3">{formatCurrency(row.gross)}</td>
+                                                                    <td className="px-2 sm:px-4 py-3 text-red-600 dark:text-red-400">-{formatCurrency(selectedRegime === 'New' ? row.tdsNew : row.tdsOld)}</td>
+                                                                    <td className="px-2 sm:px-4 py-3 font-bold text-green-700 dark:text-green-400">{formatCurrency(selectedRegime === 'New' ? row.netNew : row.netOld)}</td>
+                                                                </tr>
+                                                            ))}
+                                                        </tbody>
+                                                        <tfoot className="bg-slate-50 dark:bg-slate-800 border-t border-slate-200 dark:border-slate-700 font-semibold text-slate-800 dark:text-slate-100">
+                                                            <tr>
+                                                                <td className="px-2 sm:px-4 py-3">Annual</td>
+                                                                <td className="px-2 sm:px-4 py-3">{formatCurrency(grossAnnualIncome)}</td>
+                                                                <td className="px-2 sm:px-4 py-3 text-red-600 dark:text-red-400">{formatCurrency(selectedRegime === 'New' ? taxNew.totalTax : taxOld.totalTax)}</td>
+                                                                <td className="px-2 sm:px-4 py-3 text-green-700 dark:text-green-400">{formatCurrency(grossAnnualIncome - (selectedRegime === 'New' ? taxNew.totalTax : taxOld.totalTax) - employerPF - professionalTax - employeePF)}</td>
+                                                            </tr>
+                                                        </tfoot>
+                                                    </table>
+                                                </div>
+                                            )}
+                                            {activeTab === 'breakdown' && (
+                                                <div className="space-y-6">
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-sm">
+                                                        <div>
+                                                            <h4 className="font-semibold text-indigo-700 dark:text-indigo-400 mb-3 border-b border-indigo-100 dark:border-indigo-900 pb-2">New Regime</h4>
+                                                            <div className="space-y-2 text-slate-600 dark:text-slate-400">
+                                                                <div className="flex justify-between"><span>Gross Income</span><span>{formatCurrency(grossAnnualIncome)}</span></div>
+                                                                <div className="flex justify-between"><span>(-) Employer PF</span><span>{formatCurrency(employerPF)}</span></div>
+                                                                <div className="flex justify-between"><span>(-) Std Deduction</span><span>{formatCurrency(STANDARD_DEDUCTION_NEW)}</span></div>
+                                                                <div className="flex justify-between font-medium pt-2 border-t border-slate-300 dark:border-slate-700"><span>Taxable Income</span><span>{formatCurrency(taxableIncomeNew)}</span></div>
+                                                                {taxNew.slabBreakdown.length > 0 && <div className="mt-3 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-lg border border-slate-100 dark:border-slate-700"><div className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2 uppercase tracking-wider">Slab Calculation</div>{taxNew.slabBreakdown.map((slab, idx) => (<div key={idx} className="flex justify-between text-xs text-slate-500 dark:text-slate-400"><span>{slab.label} <span className="text-indigo-500 dark:text-indigo-400 font-medium ml-1">({slab.rate * 100}%)</span></span><span>{formatCurrency(slab.tax)}</span></div>))}</div>}
+                                                                <div className="flex justify-between font-bold text-lg pt-2 border-t border-slate-300 dark:border-slate-700 mt-2"><span>Total Tax</span><span>{formatCurrency(taxNew.totalTax)}</span></div>
+                                                            </div>
+                                                        </div>
+                                                        <div>
+                                                            <h4 className="font-semibold text-emerald-700 dark:text-emerald-400 mb-3 border-b border-emerald-100 dark:border-emerald-900 pb-2">Old Regime</h4>
+                                                            <div className="space-y-2 text-slate-600 dark:text-slate-400">
+                                                                <div className="flex justify-between"><span>Gross Income</span><span>{formatCurrency(grossAnnualIncome)}</span></div>
+                                                                <div className="flex justify-between"><span>(-) Employer PF</span><span>{formatCurrency(employerPF)}</span></div>
+                                                                <div className="flex justify-between"><span>(-) Std Deduction</span><span>{formatCurrency(STANDARD_DEDUCTION_OLD)}</span></div>
+                                                                <div className="flex justify-between"><span>(-) 80C</span><span>{formatCurrency(deduction80C)}</span></div>
+                                                                <div className="flex justify-between font-medium pt-2 border-t border-slate-300 dark:border-slate-700"><span>Taxable Income</span><span>{formatCurrency(taxableIncomeOld)}</span></div>
+                                                                {taxOld.slabBreakdown.length > 0 && <div className="mt-3 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-lg border border-slate-100 dark:border-slate-700"><div className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2 uppercase tracking-wider">Slab Calculation</div>{taxOld.slabBreakdown.map((slab, idx) => (<div key={idx} className="flex justify-between text-xs text-slate-500 dark:text-slate-400"><span>{slab.label} <span className="text-emerald-500 dark:text-emerald-400 font-medium ml-1">({slab.rate * 100}%)</span></span><span>{formatCurrency(slab.tax)}</span></div>))}</div>}
+                                                                <div className="flex justify-between font-bold text-lg pt-2 border-t border-slate-300 dark:border-slate-700 mt-2"><span>Total Tax</span><span>{formatCurrency(taxOld.totalTax)}</span></div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </main>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
